@@ -1,0 +1,3 @@
+# Reviewed 2026-11-28. OpenAI key committed 2023. Confirmed dead (api.openai.com returned 401, 2026-11-28); files removed from the tree.
+c0a3fc437f1a6e87e2b8490c18c7a7f2fbefa31b:server/.env:openai-api-key:1
+c0a3fc437f1a6e87e2b8490c18c7a7f2fbefa31b:server/api.txt:openai-api-key:3
