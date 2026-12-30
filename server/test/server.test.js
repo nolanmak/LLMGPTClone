@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
@@ -20,14 +23,19 @@ test('keeps the chat response contract and handles provider errors without leaki
     }
     response.end(JSON.stringify({
       object: 'response',
-      output: [{ type: 'message', content: [{ type: 'output_text', text: 'Fixture reply' }] }]
+      output: payload.input === 'no visible text'
+        ? []
+        : [{ type: 'message', content: [{ type: 'output_text', text: 'Fixture reply' }] }]
     }))
   })
   upstream.listen(0, '127.0.0.1')
   t.after(() => new Promise((resolve) => upstream.close(resolve)))
   await once(upstream, 'listening')
 
+  const cwd = await mkdtemp(join(tmpdir(), 'llmgptclone-test-'))
+  t.after(() => rm(cwd, { recursive: true }))
   const child = spawn(process.execPath, [fileURLToPath(new URL('../server.js', import.meta.url))], {
+    cwd,
     env: {
       PATH: process.env.PATH,
       PORT: '0',
@@ -69,6 +77,10 @@ test('keeps the chat response contract and handles provider errors without leaki
   assert.equal(requests[0].payload.input, 'fixture prompt')
   assert.equal(requests[0].payload.model, 'gpt-6-luna')
   assert.equal(requests[0].payload.store, false)
+
+  const empty = await post('no visible text')
+  assert.equal(empty.status, 502)
+  assert.equal(await empty.text(), 'The provider returned no text.')
 
   const failure = await post('fail')
   assert.equal(failure.status, 500)

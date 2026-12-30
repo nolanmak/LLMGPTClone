@@ -29,7 +29,11 @@ app.post('/', async (req, res) => {
       max_output_tokens: 3000,
       store: false
     })
-    res.status(200).send({ bot: response.output_text })
+    const reply = response.output_text
+    if (!reply?.trim()) {
+      return res.status(502).send('The provider returned no text.')
+    }
+    res.status(200).send({ bot: reply })
   } catch {
     console.error('OpenAI request failed')
     res.status(500).send('Something went wrong')
